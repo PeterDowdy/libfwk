@@ -2,6 +2,14 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Build status](https://github.com/nadult/libfwk/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/nadult/libfwk/actions)
 
+> **This is the FreeFT fork's pinned copy of libfwk** (branch `freeft`), used as the `libfwk`
+> submodule of [PeterDowdy/FreeFT](https://github.com/PeterDowdy/FreeFT). It follows
+> [nadult/libfwk](https://github.com/nadult/libfwk) by Krzysztof Jakubowski, with only the changes
+> FreeFT needs: the dear imgui submodule comes from
+> [PeterDowdy/extern_imgui](https://github.com/PeterDowdy/extern_imgui), and the prebuilt
+> dependency packages are downloaded from this fork's releases (`deps-windows-1`,
+> `deps-linux-1`). For general use of libfwk, use the upstream repository.
+
 ## WTF is libfwk?
 
 FWK is a sweet (IMVHO) abbreviation for framework. It is basically a set of classes
