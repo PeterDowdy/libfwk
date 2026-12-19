@@ -231,7 +231,8 @@ static bool s_volk_initialized = false;
 // loader), both by volk and by SDL. If it's not there, volk & SDL look for a system-wide loader.
 static bool loadBundledMoltenVK() {
 	auto exe_dir = executablePath().parent();
-	for(auto path : {exe_dir / "libMoltenVK.dylib", exe_dir / ".." / "Frameworks" / "libMoltenVK.dylib"}) {
+	for(auto path :
+		{exe_dir / "libMoltenVK.dylib", exe_dir / ".." / "Frameworks" / "libMoltenVK.dylib"}) {
 		void *handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
 		if(!handle)
 			continue;
