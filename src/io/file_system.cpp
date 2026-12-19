@@ -407,7 +407,12 @@ Ex<double> lastModificationTime(const FilePath &file_name) {
 	struct stat attribs;
 	if(stat(file_name.c_str(), &attribs) != 0)
 		return FWK_ERROR("stat failed for file %s: %s\n", file_name.c_str(), strerror(errno));
-	return double(attribs.st_mtim.tv_sec) + double(attribs.st_mtim.tv_nsec) * 0.000000001;
+#ifdef FWK_PLATFORM_MACOS
+	auto &mtime = attribs.st_mtimespec;
+#else
+	auto &mtime = attribs.st_mtim;
+#endif
+	return double(mtime.tv_sec) + double(mtime.tv_nsec) * 0.000000001;
 #endif
 }
 

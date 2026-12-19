@@ -5,6 +5,7 @@
 
 #include "fwk/gfx_base.h"
 #include "fwk/math_base.h"
+#include <concepts>
 
 namespace fwk {
 
@@ -70,6 +71,10 @@ struct IColor {
 	IColor(int4 rgba) : IColor(rgba[0], rgba[1], rgba[2], rgba[3]) {}
 	IColor(int r, int g, int b, int a = 255)
 		: r(clamp(r, 0, 255)), g(clamp(g, 0, 255)), b(clamp(b, 0, 255)), a(clamp(a, 0, 255)) {}
+	// Mixed integer types (e.g. int & u8) would be ambiguous between the two constructors above
+	// (clang rejects them; gcc picks the int one): use the int constructor
+	template <std::integral R, std::integral G, std::integral B, std::integral A = int>
+	IColor(R r, G g, B b, A a = 255) : IColor(int(r), int(g), int(b), int(a)) {}
 	explicit IColor(const FColor &c)
 		: r(clamp(c.r * 255.0f, 0.0f, 255.0f)), g(clamp(c.g * 255.0f, 0.0f, 255.0f)),
 		  b(clamp(c.b * 255.0f, 0.0f, 255.0f)), a(clamp(c.a * 255.0f, 0.0f, 255.0f)) {}

@@ -42,6 +42,12 @@ static unsigned long long getTimeNs() { return u64(getTime() * 1000000000.0); }
 static unsigned long long getClock() {
 #ifdef FWK_PLATFORM_HTML
 	return getTimeNs();
+#elif defined(__aarch64__)
+	// The cycle counter (PMCCNTR_EL0, used by __builtin_readcyclecounter) is not readable from
+	// user mode on macOS; the virtual timer counter is
+	unsigned long long value;
+	__asm__ __volatile__("mrs %0, cntvct_el0" : "=r"(value));
+	return value;
 #elif defined(__clang__)
 	return __builtin_readcyclecounter();
 #else
