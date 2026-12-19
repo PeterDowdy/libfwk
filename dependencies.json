@@ -13,7 +13,7 @@
     {
       "type": "github_release",
       "platform": "windows",
-      "url": "https://github.com/nadult/libfwk/releases/download/deps-windows-1/",
+      "url": "https://github.com/PeterDowdy/libfwk/releases/download/deps-windows-1/",
       "packages": [
         "assimp:6.0.2:6918a06c41ec36a5",
         "freetype:2.14.1:e52c36f64541d1c4",
@@ -29,7 +29,7 @@
     {
       "type": "github_release",
       "platform": "linux",
-      "url": "https://github.com/nadult/libfwk/releases/download/deps-linux-1/",
+      "url": "https://github.com/PeterDowdy/libfwk/releases/download/deps-linux-1/",
       "packages": [
         "assimp:6.0.2:2bb50da0085875c8",
         "freetype:2.14.1:54e2526fc3c9e34d",
