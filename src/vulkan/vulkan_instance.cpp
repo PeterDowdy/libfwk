@@ -16,6 +16,12 @@
 #include "fwk/vulkan/vulkan_internal.h"
 #include "fwk/vulkan/vulkan_storage.h"
 
+#ifdef FWK_PLATFORM_MACOS
+#include "fwk/io/file_system.h"
+#include <SDL3/SDL_hints.h>
+#include <dlfcn.h>
+#endif
+
 #pragma clang diagnostic ignored "-Wmissing-field-initializers"
 
 namespace fwk {
@@ -107,6 +113,8 @@ vector<string> vulkanSurfaceExtensions() {
 	out.emplace_back(VK_KHR_SURFACE_EXTENSION_NAME);
 #ifdef FWK_PLATFORM_WINDOWS
 	out.emplace_back("VK_KHR_win32_surface");
+#elif defined(FWK_PLATFORM_MACOS)
+	out.emplace_back("VK_EXT_metal_surface");
 #elif defined(FWK_PLATFORM_LINUX)
 	if(std::getenv("WAYLAND_DISPLAY"))
 		out.emplace_back("VK_KHR_wayland_surface");
@@ -217,11 +225,38 @@ Ex<VInstanceRef> VulkanInstance::create(VInstanceSetup setup) {
 
 static bool s_volk_initialized = false;
 
+#ifdef FWK_PLATFORM_MACOS
+// On macOS Vulkan is provided by MoltenVK. Packaged programs ship libMoltenVK.dylib next to the
+// executable (or in ../Frameworks inside an .app bundle); it is used directly (without the Vulkan
+// loader), both by volk and by SDL. If it's not there, volk & SDL look for a system-wide loader.
+static bool loadBundledMoltenVK() {
+	auto exe_dir = executablePath().parent();
+	for(auto path : {exe_dir / "libMoltenVK.dylib", exe_dir / ".." / "Frameworks" / "libMoltenVK.dylib"}) {
+		void *handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+		if(!handle)
+			continue;
+		auto get_proc = (PFN_vkGetInstanceProcAddr)dlsym(handle, "vkGetInstanceProcAddr");
+		if(!get_proc) {
+			dlclose(handle);
+			continue;
+		}
+		volkInitializeCustom(get_proc);
+		SDL_SetHint(SDL_HINT_VULKAN_LIBRARY, path.c_str());
+		return true;
+	}
+	return false;
+}
+#endif
+
 Ex<void> VulkanInstance::initialize(VInstanceSetup setup) {
 	bool enable_validation = setup.debug_levels && setup.debug_types;
 
 	if(!s_volk_initialized) {
-		if(volkInitialize() != VK_SUCCESS)
+		bool custom_loaded = false;
+#ifdef FWK_PLATFORM_MACOS
+		custom_loaded = loadBundledMoltenVK();
+#endif
+		if(!custom_loaded && volkInitialize() != VK_SUCCESS)
 			FWK_FATAL("Failed to load Vulkan functions. Is Vulkan available on this device?");
 		s_volk_initialized = true;
 	}
@@ -253,6 +288,15 @@ Ex<void> VulkanInstance::initialize(VInstanceSetup setup) {
 	}
 
 	insertBack(extensions, vulkanSurfaceExtensions());
+
+	// macOS: required to see portability (non-conformant) implementations, like MoltenVK,
+	// through the Vulkan loader
+	bool portability_enumeration = false;
+#ifdef FWK_PLATFORM_MACOS
+	portability_enumeration = isOneOf("VK_KHR_portability_enumeration", availableExtensions());
+#endif
+	if(portability_enumeration)
+		extensions.emplace_back("VK_KHR_portability_enumeration");
 	makeSortedUnique(extensions);
 	makeSortedUnique(layers);
 
@@ -267,6 +311,8 @@ Ex<void> VulkanInstance::initialize(VInstanceSetup setup) {
 
 	VkInstanceCreateInfo create_info{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
 	create_info.pApplicationInfo = &app_info;
+	if(portability_enumeration)
+		create_info.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
 
 	auto ext_names = transform(extensions, [](const string &str) { return str.c_str(); });
 	auto layer_names = transform(layers, [](const string &str) { return str.c_str(); });

@@ -24,7 +24,7 @@
 #include <sys/types.h>
 #include <time.h>
 
-#ifdef FWK_PLATFORM_LINUX
+#ifdef FWK_PLATFORM_POSIX
 #include <dlfcn.h>
 #include <execinfo.h>
 #include <signal.h>
@@ -93,7 +93,7 @@ namespace {
 	struct AutoSigHandler {
 		AutoSigHandler() { SetUnhandledExceptionFilter(windows_exception_handler); }
 	} s_auto_sig_handler;
-#elif defined(FWK_PLATFORM_LINUX)
+#elif defined(FWK_PLATFORM_POSIX)
 	void (*s_user_ctrlc_func)() = 0;
 	void handleControlC(int) {
 		if(s_user_ctrlc_func)
@@ -140,7 +140,7 @@ void handleCtrlC(void (*handler)()) {
 #ifdef FWK_PLATFORM_WINDOWS
 	s_user_ctrlc_func = handler;
 	SetConsoleCtrlHandler((PHANDLER_ROUTINE)handleControlC, TRUE);
-#elif defined(FWK_PLATFORM_LINUX)
+#elif defined(FWK_PLATFORM_POSIX)
 	s_user_ctrlc_func = handler;
 	struct sigaction sig_int_handler;
 

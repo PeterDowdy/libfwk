@@ -147,7 +147,7 @@ vector<SystemFont> listSystemFonts() {
 		collection->Release();
 	if(factory)
 		factory->Release();
-#elif defined(FWK_PLATFORM_LINUX)
+#elif defined(FWK_PLATFORM_POSIX)
 	auto result = execCommand("fc-list : file family style slant weight width");
 	if(!result)
 		return out;

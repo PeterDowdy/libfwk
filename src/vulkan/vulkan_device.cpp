@@ -193,6 +193,10 @@ Ex<void> VulkanDevice::initialize(const VDeviceSetup &setup) {
 		m_features |= VDeviceFeature::ray_tracing;
 	}
 
+	// Portability implementations (MoltenVK) require this extension to be enabled
+	if(anyOf(phys_info.extensions, "VK_KHR_portability_subset"))
+		exts.emplace_back("VK_KHR_portability_subset");
+
 	makeSortedUnique(exts);
 
 	for(auto ext : exts)

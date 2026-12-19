@@ -28,7 +28,7 @@
 // -------------------------------------------------------------------------------------------
 // ---  Getting stack trace addresses  -------------------------------------------------------
 
-#if defined(FWK_PLATFORM_LINUX)
+#if defined(FWK_PLATFORM_POSIX)
 
 #define USE_UNWIND
 
@@ -82,7 +82,7 @@ namespace fwk {
 
 // TODO: https://stackoverflow.com/questions/23369503/get-size-of-terminal-window-rows-columns
 Maybe<int2> consoleDimensions() {
-#ifdef FWK_PLATFORM_LINUX
+#ifdef FWK_PLATFORM_POSIX
 	auto result = execCommand("tput cols && tput lines");
 	if(result && result->second == 0) {
 		const char *ptr = result->first.c_str();
@@ -195,7 +195,7 @@ Backtrace Backtrace::get(int skip, void *context_, bool is_enabled) {
 		return {};
 
 	array<void *, 64> buffer;
-#ifdef FWK_PLATFORM_LINUX
+#ifdef FWK_PLATFORM_POSIX
 	int count = linuxGetBacktrace(buffer);
 #elif defined(FWK_PLATFORM_MINGW)
 	int count = winGetBacktrace(buffer, context_);
@@ -241,7 +241,7 @@ vector<BacktraceInfo> Backtrace::analyze() const {
 
 	return out;
 
-#elif defined(FWK_PLATFORM_LINUX)
+#elif defined(FWK_PLATFORM_POSIX)
 
 	/*
 	auto current = FilePath::current();

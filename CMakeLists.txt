@@ -566,6 +566,16 @@ if(WIN32)
 		SDL3 dbghelp winmm version setupapi dwrite Imm32
 		freetype zlib
 		shaderc-combined-$<IF:$<CONFIG:Release>,md,mdd>)
+elseif(APPLE)
+	# Static SDL3 & OpenAL Soft need these system frameworks on macOS
+	target_link_libraries(libfwk SDL3 shaderc-combined freetype z iconv
+		"-framework AudioToolbox" "-framework AVFoundation" "-framework Carbon"
+		"-framework Cocoa" "-framework CoreAudio" "-framework CoreBluetooth"
+		"-framework CoreFoundation" "-framework CoreHaptics" "-framework CoreMedia"
+		"-framework CoreVideo" "-framework ForceFeedback" "-framework Foundation"
+		"-framework GameController" "-framework IOKit" "-framework Metal"
+		"-framework QuartzCore" "-framework UniformTypeIdentifiers")
+	set_target_properties(libfwk PROPERTIES  OUTPUT_NAME "fwk")
 else()
 	target_link_libraries(libfwk SDL3 shaderc-combined freetype z)
 	set_target_properties(libfwk PROPERTIES  OUTPUT_NAME "fwk")

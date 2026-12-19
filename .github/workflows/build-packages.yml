@@ -18,6 +18,10 @@ on:
         required: false
         type: string
         default: ''
+      deps_macos:
+        required: false
+        type: string
+        default: ''
   workflow_call:
     inputs:
       libfwk_path:
@@ -29,6 +33,10 @@ on:
         type: string
         default: ''
       deps_windows:
+        required: false
+        type: string
+        default: ''
+      deps_macos:
         required: false
         type: string
         default: ''
@@ -49,6 +57,7 @@ jobs:
     outputs:
       deps-windows: ${{ inputs.deps_windows || steps.list-dependencies.outputs.deps-windows }}
       deps-linux: ${{ inputs.deps_linux || steps.list-dependencies.outputs.deps-linux }}
+      deps-macos: ${{ inputs.deps_macos || steps.list-dependencies.outputs.deps-macos }}
       sha1-short: ${{ steps.list-dependencies.outputs.sha1-short }}
     steps:
     - uses: actions/checkout@v4
@@ -67,11 +76,17 @@ jobs:
         ls .
         deps_windows=$(python ${{ inputs.libfwk_path || '.' }}/tools/configure.py list-deps --buildable-only --platform windows)
         deps_linux=$(python ${{ inputs.libfwk_path || '.' }}/tools/configure.py list-deps --buildable-only --platform linux)
+        deps_macos=$(python ${{ inputs.libfwk_path || '.' }}/tools/configure.py list-deps --buildable-only --platform macos)
+        echo deps-macos: $deps_macos
         echo deps-windows: $deps_windows
         echo deps-linux: $deps_linux
 
         echo "deps-windows<<EOF" >> $GITHUB_OUTPUT
         echo "$deps_windows" >> $GITHUB_OUTPUT
+        echo "EOF" >> $GITHUB_OUTPUT
+
+        echo "deps-macos<<EOF" >> $GITHUB_OUTPUT
+        echo "$deps_macos" >> $GITHUB_OUTPUT
         echo "EOF" >> $GITHUB_OUTPUT
 
         echo "deps-linux<<EOF" >> $GITHUB_OUTPUT
@@ -103,10 +118,23 @@ jobs:
       runner_os: ubuntu-22.04
       libfwk_path: ${{ inputs.libfwk_path || '.' }}
 
+  build-packages-macos:
+    needs: list-dependencies
+    strategy:
+      matrix:
+        dependency: ${{ fromJson(needs.list-dependencies.outputs.deps-macos) }}
+      fail-fast: false
+    uses: ./.github/workflows/build-package.yml
+    with:
+      dependency: ${{ matrix.dependency }}
+      runner_os: macos-15
+      libfwk_path: ${{ inputs.libfwk_path || '.' }}
+
   merge-artifacts:
     name: Merge artifacts
     runs-on: ubuntu-22.04
-    needs: [list-dependencies, build-packages-windows, build-packages-linux]
+    if: ${{ !cancelled() }}
+    needs: [list-dependencies, build-packages-windows, build-packages-linux, build-packages-macos]
     steps:
       - name: Merge windows artifacts
         uses: actions/upload-artifact/merge@v4
@@ -125,3 +153,12 @@ jobs:
           compression-level: 0
           retention-days: ${{ 30 }}
           pattern: "ubuntu-22.04-*"
+
+      - name: Merge macos artifacts
+        uses: actions/upload-artifact/merge@v4
+        with:
+          delete-merged: true
+          name: macos-15-${{needs.list-dependencies.outputs.sha1-short}}
+          compression-level: 0
+          retention-days: ${{ 30 }}
+          pattern: "macos-15-*"

@@ -28,6 +28,11 @@ void *allocate(size_t size, size_t alignment) {
 	DASSERT(isPowerOfTwo(alignment));
 #if defined(FWK_PLATFORM_MINGW) || defined(FWK_PLATFORM_MSVC)
 	auto ptr = _aligned_malloc(size, alignment);
+#elif defined(FWK_PLATFORM_MACOS)
+	// macOS aligned_alloc fails unless size is a multiple of alignment
+	void *ptr = nullptr;
+	if(posix_memalign(&ptr, alignment < sizeof(void *) ? sizeof(void *) : alignment, size) != 0)
+		ptr = nullptr;
 #else
 	auto ptr = aligned_alloc(alignment, size);
 #endif

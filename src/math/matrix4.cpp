@@ -6,7 +6,7 @@
 #include "fwk/format.h"
 
 // TODO: make it work on html
-#ifndef FWK_PLATFORM_HTML
+#if !defined(FWK_PLATFORM_HTML) && defined(__SSE2__)
 #include <emmintrin.h>
 #endif
 

@@ -160,6 +160,12 @@
             "include/.*",
             "lib/libshaderc_combined.a:lib/libshaderc-combined.a"
           ]
+        },
+        "macos:release:": {
+          "install-files": [
+            "include/.*",
+            "lib/libshaderc_combined.a:lib/libshaderc-combined.a"
+          ]
         }
       }
     }

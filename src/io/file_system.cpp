@@ -14,6 +14,12 @@
 #include <unistd.h>
 #endif
 
+#ifdef FWK_PLATFORM_MACOS
+#include <climits>
+#include <cstdlib>
+#include <mach-o/dyld.h>
+#endif
+
 #ifdef FWK_PLATFORM_MSVC
 #define S_IFMT 0xF000
 #define S_IFREG 0x8000
@@ -45,6 +51,15 @@ FilePath executablePath() {
 	char path[MAX_PATH];
 	GetModuleFileName(GetModuleHandleW(0), path, arraySize(path));
 	return path;
+#elif defined(FWK_PLATFORM_MACOS)
+	char name[1024];
+	uint32_t size = sizeof(name);
+	if(_NSGetExecutablePath(name, &size) != 0)
+		return "";
+	char resolved[PATH_MAX];
+	if(realpath(name, resolved))
+		return resolved;
+	return name;
 #else
 	char name[512];
 	int ret = readlink("/proc/self/exe", name, sizeof(name) - 1);

@@ -194,6 +194,8 @@ def prepare_target_dir(dir: str, clean: bool):
 def current_platform() -> str:
     if os.name == "nt":
         return "windows"
+    elif sys.platform == "darwin":
+        return "macos"
     elif os.name == "posix":
         return "linux"
     else:
@@ -201,7 +203,18 @@ def current_platform() -> str:
 
 
 def valid_platforms() -> list[str]:
-    return ["windows", "linux"]
+    return ["windows", "linux", "macos"]
+
+
+# Conan settings (os, arch) of packages built for given platform
+def conan_os_arch(platform: str) -> tuple[str, str]:
+    if platform == "windows":
+        return ("Windows", "x86_64")
+    if platform == "macos":
+        # macOS packages are built natively, on the architecture of the build machine
+        machine = os.uname().machine if hasattr(os, "uname") else "arm64"
+        return ("Macos", "armv8" if machine == "arm64" else "x86_64")
+    return ("Linux", "x86_64")
 
 
 def find_visual_studio_installation() -> str:
@@ -381,7 +394,7 @@ def _make_pattern_validators():
     branch_name = r"[A-Za-z0-9_.-]+"
     github_project = r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"
     package_name = r"[a-z][a-z0-9-]*"
-    platform_name = r"(windows|linux)"
+    platform_name = r"(windows|linux|macos)"
     build_type = r"(release|debug)"
     build_suffix = r"[a-z][a-z0-9-]*"
     conan_option = r"[a-z][a-z0-9-_]*=(True|False)"
@@ -455,7 +468,7 @@ class PackageCache:
     @staticmethod
     def parse(json: dict) -> "PackageCache":
         package_source_types = ["github_release", "custom"]
-        package_source_platforms = ["windows", "linux"]
+        package_source_platforms = ["windows", "linux", "macos"]
 
         type = json["type"]
         platform = json["platform"]
@@ -503,17 +516,19 @@ class ConanRecipe:
         return f"{self.name}/{self.version}"
 
     def package_query(self, platform: str) -> str:
-        conan_platform = "Windows" if platform == "windows" else "Linux"
-        pattern = "" if self.platform_agnostic else f"os={conan_platform} and arch=x86_64"
+        conan_os, conan_arch = conan_os_arch(platform)
+        pattern = "" if self.platform_agnostic else f"os={conan_os} and arch={conan_arch}"
         for option in self.options:
             pattern += f" and options.{option}"
         return pattern
 
     def package_query_install_commands(self, platform: str) -> list[str]:
-        conan_platform = "Windows" if platform == "windows" else "Linux"
+        conan_os, conan_arch = conan_os_arch(platform)
         commands = []
         if not self.platform_agnostic:
-            commands += ["-s", f"os={conan_platform}", "-s", "arch=x86_64"]
+            commands += ["-s", f"os={conan_os}", "-s", f"arch={conan_arch}"]
+            if platform == "macos" and os.environ.get("MACOSX_DEPLOYMENT_TARGET"):
+                commands += ["-s", f"os.version={os.environ['MACOSX_DEPLOYMENT_TARGET']}"]
         for option in self.options:
             commands += ["-o", f"&:{option}"]
         return commands
