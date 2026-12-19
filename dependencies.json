@@ -41,6 +41,21 @@
         "vulkan-headers:1.3.236.0:95592c0d2bf6ca07",
         "zlib:1.3.1:08d78099e6a271b3"
       ]
+    },
+    {
+      "type": "github_release",
+      "platform": "macos",
+      "url": "https://github.com/PeterDowdy/libfwk/releases/download/deps-macos-1/",
+      "packages": [
+        "freetype:2.14.1:8c973869e545e18c",
+        "ogg:1.3.5:c4fd0651f9a373b7",
+        "openal-soft:1.23.1:db705fb53a9a341f",
+        "sdl:3.2.24:ca533ee8e9288588",
+        "shaderc-combined:2025.4:71417f382e8416d2",
+        "vorbis:1.3.7:fd57dcfac2dcc4ba",
+        "vulkan-headers:1.3.236.0:05037b8f60b6ad24",
+        "zlib:1.3.1:0b184b91486d50cc"
+      ]
     }
   ],
   "conan-recipes": [

@@ -32,7 +32,7 @@ on:
 env:
   PYTHONUNBUFFERED: 1
   # Minimum macOS version of macOS packages (ignored on other platforms)
-  MACOSX_DEPLOYMENT_TARGET: '11.0'
+  MACOSX_DEPLOYMENT_TARGET: '13.0'
 
 jobs:
   build-dependency:
